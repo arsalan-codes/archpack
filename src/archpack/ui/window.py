@@ -1770,7 +1770,8 @@ class MainWindow(Adw.ApplicationWindow):
         return self.config.quiet_install and shutil.which("pkexec") is not None
 
     def run_terminal(self, title: str, argv: list[str], on_done=None,
-                     show: bool | None = None) -> bool:  # noqa: ANN001
+                     show: bool | None = None,
+                     success_message: str | None = None) -> bool:  # noqa: ANN001
         """Run a package operation in the embedded terminal."""
         if show is None:
             show = not self._quiet_capable()
@@ -1785,7 +1786,7 @@ class MainWindow(Adw.ApplicationWindow):
                 self._show_view("terminal")
                 self._toast("عملیات ناموفق بود؛ خروجی ترمینال را بررسی کنید")
             elif not show:
-                self._toast("عملیات با موفقیت انجام شد")
+                self._toast(success_message or "عملیات با موفقیت انجام شد")
 
         if not self.terminal_view.run(argv, title, finished):
             return False

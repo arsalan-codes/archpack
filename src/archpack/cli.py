@@ -425,6 +425,26 @@ def cmd_service(args: argparse.Namespace) -> int:
     return 0 if status["running"] else 1
 
 
+def cmd_repos(args: argparse.Namespace) -> int:
+    from .core import pkgmgr
+
+    action = args.action or "sync"
+    if action != "sync":
+        return 2
+    argv = pkgmgr.sync_repos_argv(quiet=False)
+    print(tr("به‌روزرسانی فهرست مخازن رسمی…"))
+    try:
+        result = subprocess.run(argv, check=False)
+    except FileNotFoundError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if result.returncode != 0:
+        print("✗ " + tr("به‌روزرسانی فهرست مخازن ناموفق بود"), file=sys.stderr)
+        return result.returncode
+    print("✓ " + tr("فهرست مخازن رسمی با موفقیت به‌روز شد"))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="archpack",
@@ -479,6 +499,11 @@ def build_parser() -> argparse.ArgumentParser:
                          choices=("list", "add", "remove", "check"))
     library.add_argument("targets", nargs="*")
     library.set_defaults(func=cmd_library)
+
+    repos = sub.add_parser(
+        "repos", help="refresh the official Arch repository databases")
+    repos.add_argument("action", nargs="?", default="sync", choices=("sync",))
+    repos.set_defaults(func=cmd_repos)
 
     updates = sub.add_parser("updates", help="check the library for updates")
     updates.add_argument("--json", action="store_true", help="machine readable output")

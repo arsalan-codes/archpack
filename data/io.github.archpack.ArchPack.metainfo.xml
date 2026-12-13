@@ -39,6 +39,15 @@
     <binary>archpack-service</binary>
   </provides>
   <releases>
+    <release version="1.0.4" date="2026-12-13">
+      <description>
+        <p>Refresh the official core, extra and multilib package lists from the
+           Mirrors page or with <code>archpack repos sync</code>. The new action
+           runs <code>pacman -Sy</code> through the existing polkit/terminal
+           flow, reports live database progress and does not upgrade installed
+           packages.</p>
+      </description>
+    </release>
     <release version="1.0.3" date="2026-12-13">
       <description>
         <p>ArchPack 1.0.3 is the stable release. Installation progress starts

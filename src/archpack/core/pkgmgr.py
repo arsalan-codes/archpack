@@ -201,6 +201,12 @@ def update_all_argv(helper: str | None = None) -> list[str]:
     return ["sudo", "pacman", "-Syu", "--noconfirm"]
 
 
+def sync_repos_argv(quiet: bool = True) -> list[str]:
+    """Refresh the official pacman databases without upgrading packages."""
+    privileged = _privileged_prefix(quiet)
+    return [*privileged, "pacman", "-Sy", "--noconfirm"]
+
+
 def _privileged_prefix(quiet: bool) -> list[str]:
     if quiet and shutil.which("pkexec"):
         return ["pkexec"]

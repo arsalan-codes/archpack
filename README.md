@@ -65,6 +65,8 @@ ArchPack یک `.deb` یا `.rpm` را می‌گیرد، ساختار فایل‌
 - **مدیریت مخازن با Aprepo**: موتور داخلی ArchPack برای دریافت وضعیت آینه‌ها،
   فیلتر کشور/پروتکل/تازگی، تست سرعت واقعی، رتبه‌بندی و نوشتن `mirrorlist`؛
   به‌همراه انتخاب دستی، ویرایش مستقیم، پشتیبان‌گیری و بازگردانی.
+- **به‌روزرسانی فهرست مخازن رسمی**: دریافت تازهٔ پایگاه‌داده‌های `core`/`extra`/`multilib`
+  با `pacman -Sy` از صفحهٔ «مخازن» یا CLI، بدون ارتقای بسته‌های نصب‌شده.
 - **بررسی به‌روزرسانی**: هنگام باز شدن برنامه و به‌صورت دوره‌ای، نسخهٔ نصب‌شده با
   مخازن، AUR و فایل‌های `.deb` جدید در پوشه‌های پایش مقایسه می‌شود. نتیجه در
   کتابخانه (بج «به‌روزرسانی») و در Tray نشان داده می‌شود.
@@ -112,7 +114,7 @@ PYTHONPATH=src python3 -m archpack service start
 [Releases](https://github.com/arsalan-codes/archpack/releases) دانلود و نصب کنید:
 
 ```bash
-sudo pacman -U archpack-1.0.3-1-any.pkg.tar.zst
+sudo pacman -U archpack-1.0.4-1-any.pkg.tar.zst
 archpack-gui        # رابط گرافیکی
 archpack --help     # خط فرمان
 archpack-service    # سرویس Tray (یا archpack service start)
@@ -125,7 +127,7 @@ archpack-service    # سرویس Tray (یا archpack service start)
 
 ```bash
 PYTHONPATH=src python3 packaging/build_local.py
-sudo pacman -U dist/archpack-1.0.3-1-any.pkg.tar.zst
+sudo pacman -U dist/archpack-1.0.4-1-any.pkg.tar.zst
 ```
 
 این بسته `/usr/bin/archpack`، `/usr/bin/archpack-gui`، فایل desktop، آیکون و
@@ -178,6 +180,7 @@ archpack library check              # بررسی به‌روزرسانی بست�
 archpack library remove hiddify     # حذف از کتابخانه (فایل نصب‌شده دست‌نخورده)
 
 # --- به‌روزرسانی -------------------------------------------------------
+archpack repos sync                 # دریافت تازهٔ فهرست مخازن رسمی (pacman -Sy)
 archpack updates                    # مقایسه با مخازن/AUR/deb
 archpack updates --json             # خروجی ماشین‌خوان
 archpack updates --refresh          # دانلود فهرست تازهٔ AUR قبل از بررسی
@@ -198,7 +201,7 @@ archpack service logs
 | تبدیل | — | رها کردن `.deb`/`.rpm`، تحلیل، ساخت و نصب |
 | کتابخانه | `Ctrl+L` | بسته‌های تبدیل‌شده، وضعیت نصب/آپدیت، حذف و نصب دوباره |
 | AUR | `Ctrl+U` | جست‌وجوی مخازن و AUR، نصب، مدیریت بسته‌های نصب‌شده |
-| مخازن | `Ctrl+M` | انتخاب خودکار/دستی آینه‌ها با Aprepo و ویرایش mirrorlist |
+| مخازن | `Ctrl+M` | انتخاب آینه‌ها با Aprepo، به‌روزرسانی فهرست مخازن و ویرایش mirrorlist |
 | ترمینال | `Ctrl+T` | اجرای pacman/yay و دستورات دلخواه داخل ArchPack |
 | تنظیمات | `Ctrl+,` | خروجی، فشرده‌سازی، AUR، به‌روزرسانی، Tray |
 
@@ -373,6 +376,21 @@ sudo pacman -U ./app-1.0-1-x86_64.pkg.tar.zst
 - «نصب‌شده‌ها» فهرست `pacman -Qm` را با نسخهٔ AUR و بج به‌روزرسانی نشان می‌دهد.
 - عملیات در ترمینال داخلی ArchPack اجرا می‌شوند؛ در حالت «نصب بی‌صدا» یک
   تأیید polkit کافی است و خروجی فقط هنگام خطا نمایش داده می‌شود.
+
+### به‌روزرسانی فهرست مخازن
+
+صفحهٔ «مخازن» در بخش «مخازن رسمی» یک دکمهٔ **به‌روزرسانی فهرست** دارد که
+`pacman -Sy` را با تأیید polkit (یا `sudo` در حالت نمایش خروجی) اجرا می‌کند.
+این عملیات فقط پایگاه‌داده‌های `core`، `extra` و `multilib` را تازه می‌کند و
+بسته‌های نصب‌شده را ارتقا نمی‌دهد؛ بنابراین با `pacman -Syu` یا دکمهٔ
+«به‌روزرسانی همه» در صفحهٔ AUR یکی نیست. برای همان کار از خط فرمان:
+
+```bash
+archpack repos sync
+```
+
+> برای ارتقای کامل سیستم از `pacman -Syu` (یا helper نصب‌شده مثل `yay -Syu`)
+> استفاده کنید. `pacman -Sy` به‌تنهایی فقط فهرست بسته‌ها را به‌روز می‌کند.
 
 ### مدیریت مخازن (Aprepo)
 
@@ -551,7 +569,7 @@ PYTHONPATH=src:. python3 -m unittest discover -s tests -t . -v
 تحلیل اسکریپت، تحلیل ELF، ساخت واقعی بستهٔ `.pkg.tar.zst`، پارس و استخراج RPM
 (گزیپ/xz/بدون فشرده‌سازی)، کتابخانه، بررسی به‌روزرسانی، مقایسهٔ جایگزین‌ها،
 اسکریپت‌های AUR، کش پوشه‌های پایش، تطبیق نسخهٔ نصب‌شده، چرخهٔ عمر سرویس،
-انتخاب/رتبه‌بندی Aprepo، پارس پیشرفت نصب و کش آیکون است. (۶۷ تست)
+انتخاب/رتبه‌بندی Aprepo، پارس پیشرفت نصب، به‌روزرسانی فهرست مخازن و کش آیکون است. (۷۲ تست)
 
 ---
 

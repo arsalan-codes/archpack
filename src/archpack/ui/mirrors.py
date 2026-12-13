@@ -12,7 +12,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, Pango  # noqa: E402
 
 from .. import i18n  # noqa: E402
-from ..core import aprepo  # noqa: E402
+from ..core import aprepo, pkgmgr  # noqa: E402
 from ..i18n import tr  # noqa: E402
 from .widgets import (  # noqa: E402
     confirm_dialog, error_dialog, localize_tree, row,
@@ -49,6 +49,7 @@ class MirrorsView(Adw.PreferencesPage):
     # ------------------------------------------------------------------ ui
     def _build(self) -> None:
         self._build_status()
+        self._build_official()
         self._build_auto()
         self._build_manual()
         self._build_edit()
@@ -106,6 +107,31 @@ class MirrorsView(Adw.PreferencesPage):
         self.backup_row.add_suffix(self.restore_button)
         self.backup_row.set_activatable_widget(self.restore_button)
         group.add(self.backup_row)
+        self.add(group)
+
+    def _build_official(self) -> None:
+        group = Adw.PreferencesGroup(
+            title="مخازن رسمی",
+            description="فهرست بسته‌های core، extra و multilib را از آینه‌های فعال تازه کنید",
+        )
+        sync_row = row(
+            "فهرست بسته‌های مخازن",
+            "دریافت فهرست تازه با pacman -Sy — بسته‌های نصب‌شده ارتقا نمی‌یابند",
+        )
+        image = Gtk.Image.new_from_icon_name("software-update-available-symbolic")
+        image.set_pixel_size(16)
+        image.set_opacity(0.7)
+        sync_row.add_prefix(image)
+        self.sync_button = Gtk.Button(label=tr("به‌روزرسانی فهرست"))
+        self.sync_button.add_css_class("suggested-action")
+        self.sync_button.add_css_class("pill")
+        self.sync_button.set_valign(Gtk.Align.CENTER)
+        self.sync_button.set_tooltip_text(
+            tr("به‌روزرسانی فهرست بسته‌های مخازن رسمی با pacman -Sy"))
+        self.sync_button.connect("clicked", lambda *_: self._sync_repositories())
+        sync_row.add_suffix(self.sync_button)
+        sync_row.set_activatable_widget(self.sync_button)
+        group.add(sync_row)
         self.add(group)
 
     def _build_auto(self) -> None:
@@ -319,6 +345,19 @@ class MirrorsView(Adw.PreferencesPage):
                 "به‌روزرسانی مخازن", argv, done, show=True)
 
         confirm_dialog(self.window, heading, body, tr("اعمال"), apply)
+
+    def _sync_repositories(self) -> None:
+        quiet = self.window._quiet_capable()
+        argv = pkgmgr.sync_repos_argv(quiet=quiet)
+
+        def done(code: int) -> None:
+            if code == 0:
+                self.refresh()
+
+        self.window.run_terminal(
+            "به‌روزرسانی فهرست مخازن", argv, done, show=not quiet,
+            success_message=tr("پایگاه‌داده‌های مخازن با موفقیت به‌روز شد"),
+        )
 
     def _restore(self) -> None:
         if not aprepo.backup_exists():

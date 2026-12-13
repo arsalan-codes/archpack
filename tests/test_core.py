@@ -25,7 +25,7 @@ from archpack.core.alternatives import find_alternatives
 from archpack.core.registry import Library, LibraryEntry
 from archpack.core.updates import check_updates, scan_watch_dirs
 from archpack.core.version import compare, compare_loose, loose_is_newer
-from archpack import i18n
+from archpack import cli, i18n
 from archpack.ui import icons as ui_icons
 from archpack.core.deps import normalize_rpm_capability
 from archpack.core.rpm import RPM_ARCH_TO_ARCH, RpmPackage, is_rpm, normalize_licenses
@@ -642,6 +642,18 @@ class PkgmgrArgvTests(unittest.TestCase):
                 pkgmgr.update_all_argv(),
                 ["sudo", "pacman", "-Syu", "--noconfirm"])
 
+    def test_sync_repositories_only_refreshes_databases(self) -> None:
+        with mock.patch("archpack.core.pkgmgr.shutil.which",
+                        return_value="/usr/bin/pkexec"):
+            quiet = pkgmgr.sync_repos_argv(quiet=True)
+            visible = pkgmgr.sync_repos_argv(quiet=False)
+        self.assertEqual(
+            quiet, ["pkexec", "pacman", "-Sy", "--noconfirm"])
+        self.assertEqual(
+            visible, ["sudo", "pacman", "-Sy", "--noconfirm"])
+        self.assertNotIn("-Syu", quiet)
+        self.assertNotIn("-Syu", visible)
+
 
 class AprepoTests(unittest.TestCase):
     @staticmethod
@@ -889,12 +901,67 @@ class InstallProgressTests(unittest.TestCase):
         progress.feed("[################] 100%")
         self.assertEqual(progress.percent, 100)
 
+    def test_repository_database_sync(self) -> None:
+        progress = InstallProgress()
+        progress.start("synchronizing repositories")
+        progress.feed(":: Synchronizing package databases...")
+        self.assertEqual(progress.section, "sync")
+        self.assertTrue(progress.pacman)
+        values = [progress.percent]
+        for database in ("core", "extra", "multilib"):
+            progress.feed(f" {database} downloading...")
+            values.append(progress.percent)
+        self.assertEqual(values, sorted(values))
+        self.assertGreaterEqual(progress.percent, 45)
+        progress.finish()
+        self.assertEqual(progress.percent, 100)
+
+    def test_sync_then_full_upgrade_continues_progress(self) -> None:
+        progress = InstallProgress()
+        progress.start("updating")
+        progress.feed(":: Synchronizing package databases...")
+        progress.feed(" core downloading...")
+        progress.feed(" extra downloading...")
+        progress.feed(" multilib downloading...")
+        synced = progress.percent
+        progress.feed(":: Starting full system upgrade...")
+        progress.feed(":: Proceed with installation? [Y/n]")
+        progress.feed("(1/1) checking keys in keyring")
+        self.assertEqual(progress.section, "pre")
+        progress.feed(":: Processing package changes...")
+        progress.feed("(1/1) upgrading demo")
+        self.assertEqual(progress.section, "packages")
+        self.assertGreater(progress.percent, synced)
+        progress.feed(":: Running post-transaction hooks...")
+        progress.feed("(1/1) Arming ConditionNeedsUpdate...")
+        self.assertGreaterEqual(progress.percent, 95)
+
     def test_progress_never_goes_backwards(self) -> None:
         progress = InstallProgress()
         progress.feed("Processing package changes...\n(1/1) installing app")
         high = progress.percent
         progress.feed("(1/1) checking keys in keyring")
         self.assertGreaterEqual(progress.percent, high)
+
+
+class ReposCliTests(unittest.TestCase):
+    def test_repos_cli_refreshes_databases(self) -> None:
+        args = SimpleNamespace(action="sync")
+        with mock.patch("archpack.cli.subprocess.run",
+                        return_value=SimpleNamespace(returncode=0)) as run, \
+                mock.patch("builtins.print"):
+            self.assertEqual(cli.cmd_repos(args), 0)
+        self.assertEqual(
+            run.call_args.args[0],
+            ["sudo", "pacman", "-Sy", "--noconfirm"],
+        )
+
+    def test_repos_cli_propagates_failure(self) -> None:
+        args = SimpleNamespace(action="sync")
+        with mock.patch("archpack.cli.subprocess.run",
+                        return_value=SimpleNamespace(returncode=7)), \
+                mock.patch("builtins.print"):
+            self.assertEqual(cli.cmd_repos(args), 7)
 
 
 class InstallArgvTests(unittest.TestCase):
@@ -1147,6 +1214,14 @@ class I18nTests(unittest.TestCase):
         )
         self.assertEqual(i18n.tr("4 آینه فعال"), "4 active mirrors")
         self.assertEqual(i18n.tr("بازگردانی"), "Restore")
+        self.assertEqual(
+            i18n.tr("به‌روزرسانی فهرست"),
+            "Update list",
+        )
+        self.assertEqual(
+            i18n.tr("دریافت فهرست تازه با pacman -Sy — بسته‌های نصب‌شده ارتقا نمی‌یابند"),
+            "Fetch a fresh list with pacman -Sy — installed packages are not upgraded",
+        )
         self.assertEqual(
             i18n.tr("Aprepo موتور داخلی ArchPack برای انتخاب آینه‌ها است"),
             "Aprepo is ArchPack's built-in mirror selection engine",

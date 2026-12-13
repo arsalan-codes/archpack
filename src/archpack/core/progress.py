@@ -7,6 +7,9 @@ import re
 _APREPO = re.compile(r"^APREPO\s+(\d{1,3})\s*(.*)$")
 _STEP = re.compile(r"\((\d+)/(\d+)\)\s*(.*)")
 _PERCENT = re.compile(r"(\d{1,3})%")
+_SYNC_DB = re.compile(
+    r"^\s*(core|extra|multilib|core-testing|extra-testing|multilib-testing"
+    r"|core-staging|extra-staging|multilib-staging|gnome-unstable|kde-unstable)\b")
 
 _PRE_STEPS = (
     ("checking keys in keyring", 8),
@@ -25,12 +28,14 @@ class InstallProgress:
         self.message = ""
         self.section = "pre"
         self.pacman = False
+        self._sync_seen: set[str] = set()
 
     def reset(self) -> None:
         self.percent = 0
         self.message = ""
         self.section = "pre"
         self.pacman = False
+        self._sync_seen.clear()
 
     def start(self, message: str = "starting") -> None:
         """Show immediate activity while waiting for the first output."""
@@ -54,6 +59,21 @@ class InstallProgress:
             if "proceed with installation" in lowered:
                 changed |= self._set(2, self.message or "starting transaction")
                 continue
+            if "synchronizing package databases" in lowered:
+                self.pacman = True
+                self.section = "sync"
+                self._sync_seen.clear()
+                changed |= self._set(5, "synchronizing package databases")
+                continue
+            if self.section == "sync":
+                database = _SYNC_DB.match(line)
+                if database:
+                    self._sync_seen.add(database.group(1))
+                    changed |= self._set(
+                        5 + min(55, 15 * len(self._sync_seen)),
+                        line.strip()[-120:],
+                    )
+                    continue
             pre_match = False
             for needle, percent in _PRE_STEPS:
                 if needle in lowered:
