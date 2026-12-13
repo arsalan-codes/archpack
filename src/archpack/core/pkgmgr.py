@@ -207,6 +207,12 @@ def sync_repos_argv(quiet: bool = True) -> list[str]:
     return [*privileged, "pacman", "-Sy", "--noconfirm"]
 
 
+def upgrade_system_argv(quiet: bool = True) -> list[str]:
+    """Full official-repository upgrade (no AUR helper involved)."""
+    privileged = _privileged_prefix(quiet)
+    return [*privileged, "pacman", "-Syu", "--noconfirm"]
+
+
 def _privileged_prefix(quiet: bool) -> list[str]:
     if quiet and shutil.which("pkexec"):
         return ["pkexec"]

@@ -26,7 +26,7 @@ from gi.repository import Gio, GLib, Gtk  # noqa: E402
 from .. import __version__, i18n  # noqa: E402
 from ..i18n import tr  # noqa: E402
 from ..config import Config  # noqa: E402
-from ..core import service as service_manager  # noqa: E402
+from ..core import service as service_manager, system  # noqa: E402
 from ..core.aur import AurIndex  # noqa: E402
 from ..core.registry import Library  # noqa: E402
 from ..core.updates import UpdateReport, check_updates  # noqa: E402
@@ -66,6 +66,8 @@ class TrayService:
         self.config = config
         self.library = Library(config.library_path)
         self.report: UpdateReport | None = UpdateReport.load(config.cache_dir)
+        self.system_updates: list[system.SystemUpdate] = []
+        self._system_checked = False
         self._checking = False
         self._refreshing = False
         self._quitting = False
@@ -105,15 +107,18 @@ class TrayService:
 
         report = self.report
         updates = report.update_count if report is not None else 0
+        system_updates = getattr(self, "system_updates", [])
+        total_updates = updates + len(system_updates)
         installed = sum(1 for entry in self.library.all() if entry.installed)
 
         header = Gtk.MenuItem(label=f"ArchPack {__version__}")
         header.set_sensitive(False)
         menu.append(header)
 
-        if updates:
-            status = Gtk.MenuItem(label=tr(f"⬆ {updates} به‌روزرسانی موجود"))
-        elif report is not None and report.checked_at:
+        if total_updates:
+            status = Gtk.MenuItem(label=tr(f"⬆ {total_updates} به‌روزرسانی موجود"))
+        elif ((report is not None and report.checked_at)
+              or getattr(self, "_system_checked", False)):
             status = Gtk.MenuItem(label=tr("✓ همهٔ بسته‌ها به‌روز هستند"))
         else:
             status = Gtk.MenuItem(label=tr("بررسی به‌روزرسانی انجام نشده"))
@@ -137,6 +142,20 @@ class TrayService:
             submenu.show_all()
             submenu_item.set_submenu(submenu)
             menu.append(submenu_item)
+
+        if system_updates:
+            system_item = Gtk.MenuItem(
+                label=tr("بسته‌های رسمی قابل به‌روزرسانی"))
+            system_submenu = Gtk.Menu()
+            for entry in system_updates[:10]:
+                label = (f"{entry.name}  {entry.installed_version} "
+                         f"→ {entry.latest_version}")
+                item = Gtk.MenuItem(label=label)
+                item.connect("activate", lambda *_: self._open_gui("mirrors"))
+                system_submenu.append(item)
+            system_submenu.show_all()
+            system_item.set_submenu(system_submenu)
+            menu.append(system_item)
 
         check_item = Gtk.MenuItem(label=tr("بررسی به‌روزرسانی‌ها"))
         check_item.connect("activate", lambda *_: self.check_now(notify=True))
@@ -209,16 +228,26 @@ class TrayService:
                 library.refresh_installed()
             except Exception:  # noqa: BLE001
                 pass
-            return check_updates(library, config)
+            report = check_updates(library, config)
+            try:
+                system_updates = system.upgradable_packages()
+            except Exception:  # noqa: BLE001
+                system_updates = []
+            return report, system_updates
 
-        def done(report) -> None:  # noqa: ANN001
+        def done(result) -> None:  # noqa: ANN001
             self._checking = False
-            previous = self.report.update_count if self.report else 0
+            report, system_updates = result
+            previous = ((self.report.update_count if self.report else 0)
+                        + len(getattr(self, "system_updates", [])))
             self.report = report
+            self.system_updates = system_updates
+            self._system_checked = True
+            total = report.update_count + len(system_updates)
             self._rebuild_menu()
             self._emit_updates()
-            if notify and report.update_count and report.update_count > previous:
-                self._notify(report)
+            if notify and total and total > previous:
+                self._notify(report, system_updates)
 
         def failed(exc) -> None:  # noqa: ANN001
             self._checking = False
@@ -227,23 +256,33 @@ class TrayService:
         _run_async(work, done, failed)
         return False
 
-    def _notify(self, report: UpdateReport) -> None:
-        self._log(f"{report.update_count} updates available")
+    def _notify(self, report: UpdateReport,
+                system_updates: list[system.SystemUpdate] | None = None) -> None:
+        system_updates = system_updates or []
+        total = report.update_count + len(system_updates)
+        self._log(f"{total} updates available")
         if not self.config.notify_updates:
             return
         try:
             gi.require_version("Notify", "0.7")
             from gi.repository import Notify
 
+            if system_updates and report.update_count:
+                body = tr("برای بسته‌های رسمی و کتابخانه نسخهٔ جدیدتری وجود دارد.")
+            elif system_updates:
+                body = tr("برای بسته‌های رسمی نسخهٔ جدیدتری وجود دارد.")
+            else:
+                body = tr("برای بسته‌های کتابخانه نسخهٔ جدیدتری وجود دارد.")
             Notify.init("ArchPack")
             notification = Notify.Notification.new(
-                tr(f"ArchPack — {report.update_count} به‌روزرسانی"),
-                tr("برای بسته‌های کتابخانه نسخهٔ جدیدتری وجود دارد."),
+                tr(f"ArchPack — {total} به‌روزرسانی"),
+                body,
                 _icon_name(),
             )
             notification.set_app_name("ArchPack")
-            notification.add_action("default", "باز کردن کتابخانه",
-                                    lambda *_: self._open_gui("library"))
+            notification.add_action(
+                "default", tr("باز کردن ArchPack"),
+                lambda *_: self._open_gui("mirrors" if system_updates else "library"))
             notification.show()
         except Exception as exc:  # noqa: BLE001
             self._log(f"notification failed: {exc}")
@@ -345,11 +384,15 @@ class TrayService:
 
     def _status_payload(self) -> str:
         report = self.report
+        system_updates = getattr(self, "system_updates", [])
+        library_updates = report.update_count if report else 0
         payload = {
             "version": __version__,
             "pid": os.getpid(),
             "packages": len(self.library),
-            "updates": report.update_count if report else 0,
+            "updates": library_updates,
+            "system_updates": len(system_updates),
+            "total_updates": library_updates + len(system_updates),
             "checked_at": report.checked_at if report else 0,
             "aur_packages": report.aur_packages if report else 0,
             "entries": [
@@ -360,6 +403,15 @@ class TrayService:
                     "source": entry.source,
                 }
                 for entry in (report.updates if report else [])
+            ],
+            "system_entries": [
+                {
+                    "name": entry.name,
+                    "installed": entry.installed_version,
+                    "latest": entry.latest_version,
+                    "source": "repo",
+                }
+                for entry in system_updates
             ],
         }
         return json.dumps(payload, ensure_ascii=False)

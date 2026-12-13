@@ -204,12 +204,22 @@ class AurView(Gtk.Box):
         clamp = Adw.Clamp()
         clamp.set_maximum_size(1120)
         clamp.set_tightening_threshold(760)
+        self.system_list = Gtk.ListBox()
+        self.system_list.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.system_list.add_css_class("boxed-list")
+        self.system_list.add_css_class("arch-list")
+        self.system_list.set_valign(Gtk.Align.START)
+
         self.installed_list = Gtk.ListBox()
         self.installed_list.set_selection_mode(Gtk.SelectionMode.NONE)
         self.installed_list.add_css_class("boxed-list")
         self.installed_list.add_css_class("arch-list")
         self.installed_list.set_valign(Gtk.Align.START)
-        clamp.set_child(self.installed_list)
+
+        installed_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        installed_box.append(self.system_list)
+        installed_box.append(self.installed_list)
+        clamp.set_child(installed_box)
         scroll.set_child(clamp)
         page.append(scroll)
         return page
@@ -443,13 +453,14 @@ class AurView(Gtk.Box):
         def work():
             foreign = system.foreign_packages(force=True)
             entries = installed_updates(index) if index is not None else []
-            return foreign, entries
+            system_updates = system.upgradable_packages()
+            return foreign, entries, system_updates
 
         def done(result) -> None:  # noqa: ANN001
             self._installed_loading = False
             self.spinner.stop()
-            foreign, entries = result
-            self._render_installed(foreign, entries)
+            foreign, entries, system_updates = result
+            self._render_installed(foreign, entries, system_updates)
 
         def failed(exc) -> None:  # noqa: ANN001
             self._installed_loading = False
@@ -458,12 +469,58 @@ class AurView(Gtk.Box):
 
         run_async(work, done, failed)
 
+    def _render_system_updates(self, updates: list[system.SystemUpdate]) -> None:
+        clear(self.system_list)
+        if not updates:
+            empty_row = row(tr("همهٔ بسته‌های رسمی به‌روز هستند"))
+            image = Gtk.Image.new_from_icon_name("emblem-ok-symbolic")
+            image.set_pixel_size(16)
+            image.set_opacity(0.7)
+            empty_row.add_prefix(image)
+            self.system_list.append(empty_row)
+            localize_tree(self.system_list)
+            return
+
+        header_row = row(
+            tr("بسته‌های رسمی قابل به‌روزرسانی"),
+            tr(f"{len(updates)} بسته قابل به‌روزرسانی"),
+        )
+        image = Gtk.Image.new_from_icon_name("software-update-available-symbolic")
+        image.set_pixel_size(16)
+        image.set_opacity(0.7)
+        header_row.add_prefix(image)
+        self.system_list.append(header_row)
+
+        for update in updates:
+            update_row = row(
+                update.name,
+                f"{update.installed_version} → {update.latest_version}",
+            )
+            update_row.set_title_selectable(True)
+            update_row.add_prefix(package_icon(update.name, 28))
+            update_row.add_suffix(badge(update.latest_version, "update"))
+            self.system_list.append(update_row)
+        localize_tree(self.system_list)
+
     def _render_installed(self, foreign: dict[str, str],  # noqa: ANN001
-                          entries: list[UpdateEntry]) -> None:
+                          entries: list[UpdateEntry],
+                          system_updates: list[system.SystemUpdate] | None = None) -> None:
+        system_updates = system_updates or []
         clear(self.installed_list)
+        self._render_system_updates(system_updates)
+        if hasattr(self.window, "set_system_updates"):
+            self.window.set_system_updates(len(system_updates))
         update_map = {entry.name: entry for entry in entries}
         updates = sum(1 for entry in entries if entry.has_update)
-        if updates:
+        if system_updates and updates:
+            self.installed_status.set_text(tr(
+                f"{len(system_updates)} بستهٔ رسمی · {updates} بستهٔ AUR قابل به‌روزرسانی · {len(foreign)} بستهٔ خارجی"
+            ))
+        elif system_updates:
+            self.installed_status.set_text(tr(
+                f"{len(system_updates)} بستهٔ رسمی قابل به‌روزرسانی · {len(foreign)} بستهٔ خارجی"
+            ))
+        elif updates:
             self.installed_status.set_text(tr(
                 f"{len(foreign)} بستهٔ خارج از مخازن · {updates} به‌روزرسانی در AUR"
             ))

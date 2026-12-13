@@ -1,6 +1,6 @@
 # Maintainer: ArchPack contributors
 pkgname=archpack
-pkgver=1.0.4
+pkgver=1.0.5
 pkgrel=1
 pkgdesc="Convert Debian .deb and RPM packages into native Arch Linux packages (CLI + GTK4 GUI + tray service)"
 arch=('any')

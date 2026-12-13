@@ -356,6 +356,7 @@ def cmd_library(args: argparse.Namespace) -> int:
 
 
 def cmd_updates(args: argparse.Namespace) -> int:
+    from .core import system
     from .core.registry import Library
     from .core.updates import check_updates
 
@@ -363,12 +364,36 @@ def cmd_updates(args: argparse.Namespace) -> int:
     library = Library(config.library_path)
     reporter = ConsoleReporter(verbose=not args.json)
     report = check_updates(library, config, reporter=reporter, deep=args.refresh)
+    system_updates = system.upgradable_packages()
     if args.json:
-        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        payload = report.to_dict()
+        payload["system_update_count"] = len(system_updates)
+        payload["system_updates"] = [
+            {
+                "name": update.name,
+                "installed": update.installed_version,
+                "latest": update.latest_version,
+            }
+            for update in system_updates
+        ]
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
+
     print()
+    if system_updates:
+        print(tr("بسته‌های رسمی قابل به‌روزرسانی:"))
+        for update in system_updates:
+            print(f"  {update.name:<32} "
+                  f"{update.installed_version} → {update.latest_version}")
+        print()
+    else:
+        print(tr("  ✓ همهٔ بسته‌های رسمی به‌روز هستند"))
+
     if not report.entries:
-        print(tr("  کتابخانه خالی است؛ چیزی برای بررسی نیست"))
+        print(tr("  کتابخانه خالی است؛ بستهٔ تبدیل‌شده‌ای برای بررسی نیست"))
+        print()
+        print("  " + tr(f"{len(system_updates)} به‌روزرسانی سیستم موجود است"))
+        print()
         return 0
     for entry in report.entries:
         if entry.has_update:
@@ -425,10 +450,27 @@ def cmd_service(args: argparse.Namespace) -> int:
     return 0 if status["running"] else 1
 
 
+def _print_system_updates() -> int:
+    from .core import system
+
+    updates = system.upgradable_packages()
+    if not updates:
+        print(tr("همهٔ بسته‌های رسمی به‌روز هستند"))
+        return 0
+    print(tr(f"{len(updates)} بسته قابل به‌روزرسانی:"))
+    for update in updates:
+        print(f"  {update.name:<32} "
+              f"{update.installed_version} → {update.latest_version}")
+    print()
+    return 0
+
+
 def cmd_repos(args: argparse.Namespace) -> int:
     from .core import pkgmgr
 
     action = args.action or "sync"
+    if action == "list":
+        return _print_system_updates()
     if action != "sync":
         return 2
     argv = pkgmgr.sync_repos_argv(quiet=False)
@@ -442,7 +484,7 @@ def cmd_repos(args: argparse.Namespace) -> int:
         print("✗ " + tr("به‌روزرسانی فهرست مخازن ناموفق بود"), file=sys.stderr)
         return result.returncode
     print("✓ " + tr("فهرست مخازن رسمی با موفقیت به‌روز شد"))
-    return 0
+    return _print_system_updates()
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -502,7 +544,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     repos = sub.add_parser(
         "repos", help="refresh the official Arch repository databases")
-    repos.add_argument("action", nargs="?", default="sync", choices=("sync",))
+    repos.add_argument("action", nargs="?", default="sync",
+                       choices=("sync", "list"))
     repos.set_defaults(func=cmd_repos)
 
     updates = sub.add_parser("updates", help="check the library for updates")

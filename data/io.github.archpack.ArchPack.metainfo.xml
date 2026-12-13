@@ -39,6 +39,15 @@
     <binary>archpack-service</binary>
   </provides>
   <releases>
+    <release version="1.0.5" date="2026-12-13">
+      <description>
+        <p>Show official packages with newer repository versions. The GUI now
+           lists them on the Mirrors page and in AUR &gt; Installed, the sidebar
+           and tray count them, and <code>archpack updates</code> /
+           <code>archpack repos list</code> print the full system list even
+           when the converted-package library is empty.</p>
+      </description>
+    </release>
     <release version="1.0.4" date="2026-12-13">
       <description>
         <p>Refresh the official core, extra and multilib package lists from the

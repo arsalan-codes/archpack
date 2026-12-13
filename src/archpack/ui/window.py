@@ -167,6 +167,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._all_files: list[str] = []
         self._file_limit: int | None = 200
         self._file_debouncer = Debouncer(170)
+        self.system_update_count: int | None = None
 
         self._build_actions()
         self._build_ui()
@@ -267,7 +268,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.add_action(terminal)
 
         check = Gio.SimpleAction.new("check-updates", None)
-        check.connect("activate", lambda *_: self.library_view.start_update_check(True))
+        check.connect("activate", lambda *_: self._check_updates())
         self.add_action(check)
 
         about = Gio.SimpleAction.new("about", None)
@@ -496,7 +497,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.nav_check_button.add_css_class("flat")
         self.nav_check_button.add_css_class("compact")
         self.nav_check_button.connect(
-            "clicked", lambda *_: self.library_view.start_update_check(True))
+            "clicked", lambda *_: self._check_updates())
         card.append(self.nav_check_button)
         footer.append(card)
 
@@ -505,21 +506,41 @@ class MainWindow(Adw.ApplicationWindow):
         self._refresh_sidebar_status()
         return panel
 
+    def _check_updates(self) -> None:
+        self.library_view.start_update_check(True)
+        if hasattr(self, "mirrors_view"):
+            self.mirrors_view.refresh_updates()
+
+    def set_system_updates(self, count: int) -> None:
+        self.system_update_count = max(0, count)
+        self._refresh_sidebar_status()
+
     def _refresh_sidebar_status(self) -> None:
         if not hasattr(self, "nav_status_dot"):
             return
 
         report = getattr(self.library_view, "report", None) if hasattr(self, "library_view") else None
-        count = report.update_count if report is not None else 0
-        if report is None or not report.checked_at:
+        library_count = report.update_count if report is not None else 0
+        system_count = self.system_update_count
+        checked = report is not None and bool(report.checked_at)
+        if system_count is None and not checked:
             for name in ("ok", "warn"):
                 self.nav_status_dot.remove_css_class(name)
             self.nav_status_label.set_text(tr("هنوز بررسی نشده"))
-        else:
-            self._set_dot(self.nav_status_dot, "warn" if count else "ok")
+            return
+        total = library_count + (system_count or 0)
+        self._set_dot(self.nav_status_dot, "warn" if total else "ok")
+        if not total:
+            self.nav_status_label.set_text(tr("همه بسته‌ها به‌روز"))
+        elif system_count and library_count:
             self.nav_status_label.set_text(tr(
-                f"{count} به‌روزرسانی موجود" if count else "همه بسته‌ها به‌روز"
-            ))
+                f"{system_count} سیستم · {library_count} کتابخانه"))
+        elif system_count:
+            self.nav_status_label.set_text(tr(
+                f"{system_count} به‌روزرسانی سیستم"))
+        else:
+            self.nav_status_label.set_text(tr(
+                f"{library_count} به‌روزرسانی کتابخانه"))
 
     @staticmethod
     def _set_dot(widget: Gtk.Widget, kind: str) -> None:

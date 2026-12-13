@@ -19,7 +19,7 @@ from archpack.core.aur import AurIndex, resolve_with_aur
 from archpack.core.control import parse_control, parse_relations
 from archpack.core.cpio import extract_cpio, sanitize_cpio_name
 from archpack.core.convert import analyze, cleanup, rename_package
-from archpack.core import aprepo, pkgmgr
+from archpack.core import aprepo, pkgmgr, system
 from archpack.core import service as service_manager
 from archpack.core.alternatives import find_alternatives
 from archpack.core.registry import Library, LibraryEntry
@@ -654,6 +654,41 @@ class PkgmgrArgvTests(unittest.TestCase):
         self.assertNotIn("-Syu", quiet)
         self.assertNotIn("-Syu", visible)
 
+    def test_system_upgrade_argv(self) -> None:
+        with mock.patch("archpack.core.pkgmgr.shutil.which",
+                        return_value="/usr/bin/pkexec"):
+            quiet = pkgmgr.upgrade_system_argv(quiet=True)
+            visible = pkgmgr.upgrade_system_argv(quiet=False)
+        self.assertEqual(
+            quiet, ["pkexec", "pacman", "-Syu", "--noconfirm"])
+        self.assertEqual(
+            visible, ["sudo", "pacman", "-Syu", "--noconfirm"])
+
+
+class SystemUpdateTests(unittest.TestCase):
+    def test_parse_pacman_qu(self) -> None:
+        output = (
+            "linux 7.3.6.arch1-2 -> 7.3.8.arch1-1\n"
+            "foo 1.0-1 -> 1.1-1 [ignored]\n"
+            "warning: something else\n"
+        )
+        with mock.patch("archpack.core.system.pacman_available",
+                        return_value=True), \
+                mock.patch("archpack.core.system.run",
+                           return_value=SimpleNamespace(stdout=output)):
+            updates = system.upgradable_packages()
+        self.assertEqual(
+            [(item.name, item.installed_version, item.latest_version)
+             for item in updates],
+            [("foo", "1.0-1", "1.1-1"),
+             ("linux", "7.3.6.arch1-2", "7.3.8.arch1-1")],
+        )
+
+    def test_without_pacman(self) -> None:
+        with mock.patch("archpack.core.system.pacman_available",
+                        return_value=False):
+            self.assertEqual(system.upgradable_packages(), [])
+
 
 class AprepoTests(unittest.TestCase):
     @staticmethod
@@ -949,6 +984,8 @@ class ReposCliTests(unittest.TestCase):
         args = SimpleNamespace(action="sync")
         with mock.patch("archpack.cli.subprocess.run",
                         return_value=SimpleNamespace(returncode=0)) as run, \
+                mock.patch("archpack.core.system.upgradable_packages",
+                           return_value=[]), \
                 mock.patch("builtins.print"):
             self.assertEqual(cli.cmd_repos(args), 0)
         self.assertEqual(
@@ -956,12 +993,70 @@ class ReposCliTests(unittest.TestCase):
             ["sudo", "pacman", "-Sy", "--noconfirm"],
         )
 
+    def test_repos_cli_lists_updates(self) -> None:
+        args = SimpleNamespace(action="list")
+        updates = [system.SystemUpdate("demo", "1.0-1", "2.0-1")]
+        with mock.patch("archpack.core.system.upgradable_packages",
+                        return_value=updates), \
+                mock.patch("builtins.print") as output:
+            self.assertEqual(cli.cmd_repos(args), 0)
+        rendered = "\n".join(
+            str(call.args[0]) for call in output.call_args_list if call.args)
+        self.assertIn("demo", rendered)
+        self.assertIn("1.0-1", rendered)
+        self.assertIn("2.0-1", rendered)
+
     def test_repos_cli_propagates_failure(self) -> None:
         args = SimpleNamespace(action="sync")
         with mock.patch("archpack.cli.subprocess.run",
                         return_value=SimpleNamespace(returncode=7)), \
                 mock.patch("builtins.print"):
             self.assertEqual(cli.cmd_repos(args), 7)
+
+    def test_updates_cli_lists_system_packages_without_library(self) -> None:
+        report = SimpleNamespace(entries=[], updates=[], update_count=0,
+                                 to_dict=lambda: {"entries": []})
+        args = SimpleNamespace(json=False, refresh=False)
+        updates = [system.SystemUpdate("demo", "1.0-1", "2.0-1")]
+        with mock.patch("archpack.cli.Config.load",
+                        return_value=SimpleNamespace(
+                            library_path="/tmp/nonexistent",
+                            cache_dir="/tmp")), \
+                mock.patch("archpack.core.registry.Library",
+                           return_value=object()), \
+                mock.patch("archpack.core.updates.check_updates",
+                           return_value=report), \
+                mock.patch("archpack.core.system.upgradable_packages",
+                           return_value=updates), \
+                mock.patch("builtins.print") as output:
+            self.assertEqual(cli.cmd_updates(args), 0)
+        rendered = "\n".join(
+            str(call.args[0]) for call in output.call_args_list if call.args)
+        self.assertIn("demo", rendered)
+        self.assertIn("1.0-1", rendered)
+        self.assertIn("2.0-1", rendered)
+
+    def test_updates_cli_json_includes_system_packages(self) -> None:
+        report = SimpleNamespace(entries=[], updates=[], update_count=0,
+                                 to_dict=lambda: {"entries": []})
+        args = SimpleNamespace(json=True, refresh=False)
+        updates = [system.SystemUpdate("demo", "1.0-1", "2.0-1")]
+        with mock.patch("archpack.cli.Config.load",
+                        return_value=SimpleNamespace(
+                            library_path="/tmp/nonexistent",
+                            cache_dir="/tmp")), \
+                mock.patch("archpack.core.registry.Library",
+                           return_value=object()), \
+                mock.patch("archpack.core.updates.check_updates",
+                           return_value=report), \
+                mock.patch("archpack.core.system.upgradable_packages",
+                           return_value=updates), \
+                mock.patch("builtins.print") as output:
+            self.assertEqual(cli.cmd_updates(args), 0)
+        payload = json.loads(output.call_args.args[0])
+        self.assertEqual(payload["system_update_count"], 1)
+        self.assertEqual(payload["system_updates"][0]["name"], "demo")
+        self.assertEqual(payload["system_updates"][0]["latest"], "2.0-1")
 
 
 class InstallArgvTests(unittest.TestCase):
@@ -1221,6 +1316,10 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(
             i18n.tr("دریافت فهرست تازه با pacman -Sy — بسته‌های نصب‌شده ارتقا نمی‌یابند"),
             "Fetch a fresh list with pacman -Sy — installed packages are not upgraded",
+        )
+        self.assertEqual(
+            i18n.tr("190 بسته قابل به‌روزرسانی — برای مشاهده باز کنید"),
+            "190 packages can be updated — expand to view",
         )
         self.assertEqual(
             i18n.tr("Aprepo موتور داخلی ArchPack برای انتخاب آینه‌ها است"),

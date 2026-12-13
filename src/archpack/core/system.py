@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import time
+from dataclasses import dataclass
 
 from ..i18n import tr
 
@@ -54,6 +55,36 @@ def installed_versions(force: bool = False) -> dict[str, str]:
 
 def installed(name: str) -> str | None:
     return installed_versions().get(name)
+
+
+@dataclass(frozen=True)
+class SystemUpdate:
+    """An installed package with a newer version in the official repositories."""
+
+    name: str
+    installed_version: str
+    latest_version: str
+
+
+def upgradable_packages() -> list[SystemUpdate]:
+    """Official repository updates reported by ``pacman -Qu``."""
+    if not pacman_available():
+        return []
+    try:
+        result = run(["pacman", "-Qu"], timeout=40)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    updates: list[SystemUpdate] = []
+    for line in result.stdout.splitlines():
+        if " -> " not in line:
+            continue
+        left, _, right = line.partition(" -> ")
+        name, _, installed = left.rpartition(" ")
+        latest = right.split(" ", 1)[0].strip()
+        if name and installed and latest:
+            updates.append(SystemUpdate(name, installed, latest))
+    updates.sort(key=lambda item: item.name.lower())
+    return updates
 
 
 def foreign_packages(force: bool = False) -> dict[str, str]:
