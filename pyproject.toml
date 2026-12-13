@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archpack"
+version = "1.0.3"
+description = "Convert Debian .deb and RPM packages into native Arch Linux packages"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "ArchPack contributors" }]
+dependencies = [
+    "pyelftools>=0.29",
+]
+
+[project.urls]
+Homepage = "https://github.com/arsalan-codes/archpack"
+Issues = "https://github.com/arsalan-codes/archpack/issues"
+
+[project.optional-dependencies]
+gui = ["PyGObject>=3.46"]
+
+[project.scripts]
+archpack = "archpack.cli:main"
+archpack-gui = "archpack.ui.application:main"
+archpack-service = "archpack.ui.tray:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+archpack = ["ui/style.css", "ui/*.svg"]

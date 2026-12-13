@@ -1,0 +1,56 @@
+# Maintainer: ArchPack contributors
+pkgname=archpack
+pkgver=1.0.3
+pkgrel=1
+pkgdesc="Convert Debian .deb and RPM packages into native Arch Linux packages (CLI + GTK4 GUI + tray service)"
+arch=('any')
+conflicts=('archdeb')
+replaces=('archdeb')
+provides=('archdeb')
+url="https://github.com/arsalan-codes/archpack"
+license=('GPL-3.0-or-later')
+depends=(
+  'python'
+  'python-gobject'
+  'gtk4'
+  'libadwaita'
+  'python-pyelftools'
+  'pyalpm'
+  'pacman'
+  'libarchive'
+  'zstd'
+  'gtk3'
+  'libayatana-appindicator'
+  'libnotify'
+  'vte4'
+)
+optdepends=(
+  'namcap: validate converted packages'
+  'patchelf: clean build-directory RUNPATH entries'
+  'yay: install and update AUR packages'
+  'paru: install and update AUR packages'
+)
+makedepends=('python-build' 'python-installer' 'python-wheel' 'python-setuptools')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname-$pkgver"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+
+  install -Dm644 data/io.github.archpack.ArchPack.desktop \
+    "$pkgdir/usr/share/applications/io.github.archpack.ArchPack.desktop"
+  install -Dm644 data/io.github.archpack.ArchPack.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.archpack.ArchPack.svg"
+  install -Dm644 data/io.github.archpack.ArchPack-tray.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.archpack.ArchPack-tray.svg"
+  install -Dm644 data/io.github.archpack.ArchPack.metainfo.xml \
+    "$pkgdir/usr/share/metainfo/io.github.archpack.ArchPack.metainfo.xml"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

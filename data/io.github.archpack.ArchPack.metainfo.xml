@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.archpack.ArchPack</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>ArchPack</name>
+  <summary>Convert Debian .deb and RPM packages into native Arch Linux packages</summary>
+  <summary xml:lang="fa">تبدیل بسته‌های Debian و RPM به بسته‌های بومی Arch Linux</summary>
+  <description>
+    <p>
+      ArchPack analyzes a Debian .deb or an RPM package, normalizes its filesystem
+      layout for Arch Linux, resolves shared-library dependencies from the pacman
+      databases, replaces maintainer scripts with safe static operations, and
+      produces a .pkg.tar.zst package that pacman can install.
+    </p>
+    <p>
+      Conversion never requires root privileges. The original Debian and RPM
+      maintainer scripts are analyzed and never executed; destructive operations
+      are blocked and reported.
+    </p>
+    <ul>
+      <li>ELF soname based dependency resolution</li>
+      <li>Arch filesystem normalization (bin → usr/bin, multiarch libs → usr/lib)</li>
+      <li>namcap, file-conflict and symbol-version validation</li>
+      <li>Native libadwaita interface with a compatibility score</li>
+      <li>Aprepo: built-in ranked mirror selection with live speed tests</li>
+      <li>Embedded terminal with accurate pacman/AUR progress</li>
+      <li>Always-on tray icon that closes the app cleanly</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.archpack.ArchPack.desktop</launchable>
+  <url type="homepage">https://github.com/arsalan-codes/archpack</url>
+  <developer id="io.github.archpack">
+    <name>ArchPack contributors</name>
+  </developer>
+  <provides>
+    <binary>archpack-gui</binary>
+    <binary>archpack</binary>
+    <binary>archpack-service</binary>
+  </provides>
+  <releases>
+    <release version="1.0.3" date="2026-12-13">
+      <description>
+        <p>ArchPack 1.0.3 is the stable release. Installation progress starts
+           while polkit authentication is pending, updates from pacman output,
+           finishes at 100% only on success, and stops at the last completed
+           step with a failure message when an operation fails. Documentation,
+           translations, URLs and packaging metadata were cleaned up for the
+           public release.</p>
+      </description>
+    </release>
+    <release version="1.0.2" date="2026-12-13">
+      <description>
+        <p>Stream install progress while pacman runs: the terminal is sampled
+           on a short timer as well as on output changes, operations start with
+           a visible preparation message, and the completed bar stays visible
+           briefly instead of disappearing.</p>
+      </description>
+    </release>
+    <release version="1.0.1" date="2026-12-13">
+      <description>
+        <p>Refine install progress parsing so pre-transaction checks are not
+           mistaken for package steps, and refresh the user icon cache on
+           startup when the system theme cache is stale, so the ArchPack and
+           tray icons always appear.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-12-12">
+      <description>
+        <p>ArchPack 1.0: complete rename from ArchDeb, a vibrant SF Pro
+           interface with new app and tray icons, package icons in the library,
+           accurate install progress in the terminal and header, an always-on
+           tray service that is restarted whenever the GUI runs, and Aprepo —
+           the built-in mirror engine with ranked live speed tests.</p>
+      </description>
+    </release>
+    <release version="0.8.2" date="2026-12-12">
+      <description>
+        <p>Fix RPM payload extraction for packages that store absolute paths
+           in their cpio archive. Such packages previously produced an empty
+           Arch package with no files; all payload entries are now anchored
+           at the extraction root while traversal outside it stays blocked.</p>
+      </description>
+    </release>
+    <release version="0.8.1" date="2026-12-12">
+      <description>
+        <p>Fix tray shutdown: “Quit ArchPack” now asks the running GUI to quit
+           over D-Bus (with a signal fallback), waits for it to exit, and only
+           then stops the service. Window close and application quit also
+           release the embedded terminal and temporary conversion files.</p>
+      </description>
+    </release>
+    <release version="0.8.0" date="2026-12-11">
+      <description>
+        <p>Mirror management: one-click selection of the fastest fresh mirrors,
+           manual country/protocol/sort/count options, direct mirrorlist
+           editing, automatic backup and restore.</p>
+      </description>
+    </release>
+    <release version="0.7.0" date="2026-12-11">
+      <description>
+        <p>Embedded VTE terminal for installs, removals and updates, with a
+           quiet-install mode that uses one polkit prompt, hides successful
+           output, and opens the terminal automatically on failure or for AUR
+           builds.</p>
+      </description>
+    </release>
+    <release version="0.6.0" date="2026-12-11">
+      <description>
+        <p>Full English interface alongside Persian, with automatic RTL/LTR
+           layout switching, a language selector in settings and the header
+           menu, bilingual tray service, and English CLI output.</p>
+      </description>
+    </release>
+    <release version="0.5.1" date="2026-12-11">
+      <description>
+        <p>Complete RTL layout: the sidebar is mirrored to the right, Persian
+           prose is right-aligned, and technical blocks (paths, package names,
+           versions, logs, search results) stay LTR and left-aligned.</p>
+      </description>
+    </release>
+    <release version="0.5.0" date="2026-12-10">
+      <description>
+        <p>Modern libadwaita interface with a sidebar, redesigned conversion
+           flow, library metrics and filters, staged progress, polished result
+           page, and faster search/index status.</p>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-12-10">
+      <description>
+        <p>Read RPM packages directly (header and cpio payload), map RPM
+           capabilities to Arch dependencies, and convert Fedora/openSUSE
+           packages alongside Debian .deb files.</p>
+      </description>
+    </release>
+    <release version="0.3.0" date="2026-12-09">
+      <description>
+        <p>Package library with update tracking, AUR search and management,
+           native-version comparison, and an always-on tray service.</p>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-12-09">
+      <description>
+        <p>Resolve missing dependencies through AUR metadata, vendor Debian
+           libraries into the package, and generate a dependency-aware install
+           script.</p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-12-08">
+      <description>
+        <p>Initial release with CLI and GTK4 interface.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

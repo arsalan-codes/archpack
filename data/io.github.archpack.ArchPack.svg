@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f7cff"/>
+      <stop offset="0.48" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#14c8a4"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e5edff"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dce7ff"/>
+      <stop offset="1" stop-color="#b7c9ff"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c2d3ff"/>
+      <stop offset="1" stop-color="#91a9ff"/>
+    </linearGradient>
+    <linearGradient id="seal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e8fff9"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="32" y="32" width="960" height="960" rx="232" fill="url(#bg)"/>
+  <circle cx="206" cy="188" r="210" fill="url(#glow)"/>
+  <circle cx="848" cy="824" r="250" fill="#0fbfa0" opacity="0.20"/>
+
+  <g>
+    <path d="M512 232 L812 398 L512 564 L212 398 Z" fill="url(#top)"/>
+    <path d="M212 398 L512 564 L512 840 L212 674 Z" fill="url(#left)"/>
+    <path d="M812 398 L512 564 L512 840 L812 674 Z" fill="url(#right)"/>
+    <path d="M512 564 L812 398 L812 454 L512 620 Z" fill="#7c5cff" opacity="0.18"/>
+    <path d="M512 564 L212 398 L212 454 L512 620 Z" fill="#4f7cff" opacity="0.16"/>
+  </g>
+
+  <circle cx="512" cy="690" r="124" fill="url(#seal)"/>
+  <circle cx="512" cy="690" r="124" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="6"/>
+  <path fill-rule="evenodd" fill="#5b6cff"
+        d="M512 590 L604 790 L552 790 L532 744 L492 744 L472 790 L420 790 Z
+           M512 664 L532 712 L492 712 Z"/>
+
+  <g fill="#ffffff">
+    <path d="M806 190 l14 34 34 14 -34 14 -14 34 -14 -34 -34 -14 34 -14 Z" opacity="0.95"/>
+    <path d="M188 760 l9 22 22 9 -22 9 -9 22 -9 -22 -22 -9 22 -9 Z" opacity="0.7"/>
+  </g>
+</svg>

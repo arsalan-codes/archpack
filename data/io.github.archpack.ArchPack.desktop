@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=ArchPack
+GenericName=Deb/RPM Package Converter
+Comment=Convert Debian .deb and RPM packages into native Arch Linux packages
+Comment[fa]=تبدیل بسته‌های Debian و RPM به بسته‌های بومی Arch Linux
+Exec=archpack-gui %f
+Icon=io.github.archpack.ArchPack
+Terminal=false
+Type=Application
+Categories=System;PackageManager;
+Keywords=deb;debian;rpm;fedora;opensuse;arch;pacman;package;convert;converter;aur;tray;library;
+Keywords[fa]=دب;آر‌پی‌ام;فدورا;آرچ;پکیج;تبدیل;پکمن;ای‌آر;کتابخانه;
+MimeType=application/vnd.debian.binary-package;application/x-rpm;
+StartupNotify=true
+X-GNOME-UsesNotifications=true
+StartupWMClass=io.github.archpack.ArchPack

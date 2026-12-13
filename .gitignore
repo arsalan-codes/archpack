@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.mypy_cache/
+*.pkg.tar.zst
+*.pkg.tar.zst.sig
+*.part
+archpack-out/

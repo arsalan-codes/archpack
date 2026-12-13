@@ -1,0 +1,772 @@
+/* ==========================================================================
+   ArchPack — vibrant libadwaita styling
+   Brand: blue → violet → teal (matches the application icon)
+   ========================================================================== */
+
+@define-color archpack_blue #4f7cff;
+@define-color archpack_teal #14c8a4;
+@define-color archpack_violet #8b5cf6;
+@define-color archpack_pink #f472b6;
+@define-color archpack_orange #fb923c;
+
+window {
+  font-family: "SF Pro Text", "SF Pro Display", "Inter", "Cantarell", sans-serif;
+  background-image: linear-gradient(160deg,
+      alpha(@archpack_blue, 0.035), transparent 42%,
+      alpha(@archpack_teal, 0.032));
+}
+
+.page-title, .view-title, .app-title, .brand-title, .pkg-name,
+.metric-value, .score-number {
+  font-family: "SF Pro Display", "SF Pro Text", "Inter", "Cantarell", sans-serif;
+}
+
+/* ------------------------------------------------------------------ base */
+.page-title {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  opacity: 0.62;
+}
+
+.view-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.app-title {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.6px;
+}
+
+.app-subtitle {
+  font-size: 13px;
+  opacity: 0.65;
+}
+
+.mono {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.section-heading {
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* --------------------------------------------------------------- sidebar */
+.sidebar-panel {
+  background-color: @sidebar_bg_color;
+}
+
+.rtl-layout .sidebar-panel {
+  border-left: 1px solid alpha(@window_fg_color, 0.08);
+}
+
+.ltr-layout .sidebar-panel {
+  border-right: 1px solid alpha(@window_fg_color, 0.08);
+}
+
+.brand-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.brand-version {
+  font-family: monospace;
+  font-size: 10px;
+  opacity: 0.5;
+}
+
+.nav-list {
+  background: transparent;
+  padding: 4px 0;
+}
+
+.nav-list > row {
+  border-radius: 12px;
+  margin: 2px 10px;
+  padding: 3px 4px;
+  transition: background 120ms ease;
+}
+
+.nav-list > row:hover {
+  background: alpha(@window_fg_color, 0.05);
+}
+
+.nav-list > row:selected {
+  background: alpha(@accent_bg_color, 0.16);
+}
+
+.nav-list > row:selected label {
+  color: @accent_color;
+  font-weight: 700;
+}
+
+.nav-list > row image {
+  opacity: 0.72;
+}
+
+.nav-list > row:selected image {
+  color: @accent_color;
+  opacity: 1;
+}
+
+.nav-badge {
+  background: @accent_bg_color;
+  color: @accent_fg_color;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  min-width: 10px;
+}
+
+.nav-list > row:selected .nav-badge {
+  color: @accent_fg_color;
+  font-weight: 800;
+}
+
+.sidebar-footer {
+  padding: 10px 14px 14px 14px;
+}
+
+.sidebar-card {
+  background: alpha(@window_fg_color, 0.045);
+  border: 1px solid alpha(@window_fg_color, 0.08);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.status-dot {
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 999px;
+  background: alpha(@window_fg_color, 0.25);
+}
+
+.status-dot.ok {
+  background: @success_color;
+  box-shadow: 0 0 0 3px alpha(@success_color, 0.16);
+}
+
+.status-dot.warn {
+  background: @warning_color;
+  box-shadow: 0 0 0 3px alpha(@warning_color, 0.16);
+}
+
+.status-dot.error {
+  background: @error_color;
+  box-shadow: 0 0 0 3px alpha(@error_color, 0.16);
+}
+
+/* ----------------------------------------------------------------- cards */
+.card {
+  background: alpha(@window_fg_color, 0.042);
+  border: 1px solid alpha(@window_fg_color, 0.085);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.metric-card {
+  background: alpha(@window_fg_color, 0.045);
+  border: 1px solid alpha(@window_fg_color, 0.085);
+  border-radius: 14px;
+  padding: 11px 14px;
+  min-width: 120px;
+}
+
+.metric-value {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.metric-caption {
+  font-size: 11px;
+  opacity: 0.62;
+}
+
+.metric-icon {
+  opacity: 0.65;
+}
+
+.app-icon-tile {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.24), alpha(@archpack_teal, 0.12));
+  border: 1px solid alpha(@accent_bg_color, 0.22);
+  border-radius: 20px;
+}
+
+/* -------------------------------------------------------------- drop zone */
+.drop-zone {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.15), alpha(@archpack_teal, 0.055));
+  border: 2px dashed alpha(@accent_bg_color, 0.42);
+  border-radius: 30px;
+  padding: 46px 60px;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.drop-zone:hover {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.2), alpha(@archpack_teal, 0.08));
+  border-color: @accent_bg_color;
+}
+
+.drop-zone.drag-active {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.3), alpha(@archpack_teal, 0.14));
+  border-color: @accent_bg_color;
+  border-style: solid;
+}
+
+.hero-card,
+.drop-zone,
+.result-card,
+.progress-card {
+  box-shadow: 0 2px 12px alpha(@window_fg_color, 0.045);
+}
+
+.drop-icon-tile {
+  min-width: 108px;
+  min-height: 108px;
+  border-radius: 34px;
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.28), alpha(@archpack_teal, 0.16));
+  border: 1px solid alpha(@accent_bg_color, 0.22);
+}
+
+.recent-card {
+  background: alpha(@window_fg_color, 0.035);
+  border: 1px solid alpha(@window_fg_color, 0.075);
+  border-radius: 18px;
+  padding: 8px;
+}
+
+/* ------------------------------------------------------------------ hero */
+.hero-card {
+  background-image: linear-gradient(135deg,
+      alpha(@archpack_blue, 0.16), alpha(@archpack_teal, 0.045));
+  border: 1px solid alpha(@archpack_blue, 0.22);
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.pkg-name {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.pkg-version {
+  font-family: monospace;
+  font-size: 12px;
+  opacity: 0.68;
+}
+
+.score-card {
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: alpha(@window_fg_color, 0.05);
+  border: 1px solid alpha(@window_fg_color, 0.08);
+}
+
+.score-number {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.score-caption {
+  font-size: 11px;
+  opacity: 0.68;
+}
+
+.score-good .score-number { color: @success_color; }
+.score-warn .score-number { color: @warning_color; }
+.score-bad  .score-number { color: @error_color; }
+
+progressbar.score-bar > trough {
+  min-height: 5px;
+  border-radius: 99px;
+  background: alpha(@window_fg_color, 0.1);
+}
+
+progressbar.score-bar > trough > progress {
+  min-height: 5px;
+  border-radius: 99px;
+  background-color: @accent_bg_color;
+}
+
+.score-good progressbar.score-bar > trough > progress { background-color: @success_color; }
+.score-warn progressbar.score-bar > trough > progress { background-color: @warning_color; }
+.score-bad  progressbar.score-bar > trough > progress { background-color: @error_color; }
+
+/* ---------------------------------------------------------- chips/badges */
+.chip {
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  background: alpha(@window_fg_color, 0.07);
+  color: @window_fg_color;
+}
+
+.chip-muted {
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  background: alpha(@window_fg_color, 0.055);
+  color: alpha(@window_fg_color, 0.78);
+}
+
+.chip-accent {
+  background: alpha(@accent_bg_color, 0.16);
+  color: @accent_color;
+  font-weight: 700;
+}
+
+.chip-update {
+  background: alpha(@warning_bg_color, 0.32);
+  color: @warning_color;
+  font-weight: 700;
+}
+
+.chip-recommended {
+  background: alpha(@success_bg_color, 0.3);
+  color: @success_color;
+  font-weight: 800;
+}
+
+.chip-deb {
+  background: alpha(@accent_bg_color, 0.16);
+  color: @accent_color;
+}
+
+.chip-rpm {
+  background: alpha(@error_bg_color, 0.16);
+  color: @error_color;
+}
+
+.chip-aur {
+  background: alpha(@warning_bg_color, 0.2);
+  color: @warning_color;
+}
+
+.chip-repo {
+  background: alpha(@success_bg_color, 0.2);
+  color: @success_color;
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.badge-update {
+  background: alpha(@warning_bg_color, 0.3);
+  color: @warning_color;
+}
+
+.badge-ok {
+  background: alpha(@success_bg_color, 0.26);
+  color: @success_color;
+}
+
+.badge-warn {
+  background: alpha(@warning_bg_color, 0.24);
+  color: @warning_color;
+}
+
+.badge-muted {
+  background: alpha(@window_fg_color, 0.08);
+  opacity: 0.8;
+}
+
+/* --------------------------------------------------------------- lists */
+.arch-list {
+  background: transparent;
+}
+
+.arch-list > row {
+  border-radius: 12px;
+  margin: 2px 0;
+  transition: background 120ms ease;
+}
+
+.arch-list > row:hover {
+  background: alpha(@window_fg_color, 0.035);
+}
+
+.arch-list > row:selected {
+  background: alpha(@accent_bg_color, 0.14);
+}
+
+.file-row {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------ progress */
+.progress-card {
+  background: alpha(@window_fg_color, 0.04);
+  border: 1px solid alpha(@window_fg_color, 0.08);
+  border-radius: 22px;
+  padding: 28px 32px;
+}
+
+.step-dot {
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 999px;
+  background: alpha(@window_fg_color, 0.08);
+  border: 1px solid alpha(@window_fg_color, 0.1);
+}
+
+.step-dot.done {
+  background: @success_bg_color;
+  border-color: alpha(@success_color, 0.35);
+}
+
+.step-dot.active {
+  background: @accent_bg_color;
+  border-color: alpha(@accent_color, 0.4);
+}
+
+.step-number {
+  font-size: 11px;
+  font-weight: 800;
+  color: alpha(@window_fg_color, 0.7);
+}
+
+.step-label {
+  font-size: 12px;
+  opacity: 0.55;
+}
+
+.step-label.active {
+  opacity: 1;
+  font-weight: 700;
+}
+
+.step-connector {
+  min-height: 2px;
+  min-width: 34px;
+  background: alpha(@window_fg_color, 0.1);
+  border-radius: 999px;
+}
+
+.step-connector.done {
+  background: alpha(@success_color, 0.5);
+}
+
+.log-view {
+  font-family: monospace;
+  font-size: 11px;
+  background: alpha(@window_fg_color, 0.05);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+/* --------------------------------------------------------------- result */
+.result-card {
+  background-image: linear-gradient(140deg,
+      alpha(@success_bg_color, 0.42), alpha(@archpack_blue, 0.08));
+  border: 1px solid alpha(@success_color, 0.25);
+  border-radius: 24px;
+  padding: 30px 34px;
+}
+
+.result-icon {
+  color: @success_color;
+}
+
+.path-box {
+  font-family: monospace;
+  font-size: 12px;
+  background: alpha(@window_fg_color, 0.06);
+  border: 1px solid alpha(@window_fg_color, 0.08);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+/* ---------------------------------------------------------- empty state */
+.empty-state {
+  padding: 54px 24px;
+}
+
+.empty-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ terminal */
+.terminal-frame {
+  background-color: #11131a;
+  border: 1px solid alpha(@window_fg_color, 0.14);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.03);
+}
+
+.terminal-frame vte-terminal {
+  background-color: #11131a;
+}
+
+/* --------------------------------------------------------------- misc */
+.status-ok { color: @success_color; }
+.status-warn { color: @warning_color; }
+.status-error { color: @error_color; }
+
+.danger-row {
+  background: alpha(@error_bg_color, 0.12);
+  border-radius: 10px;
+}
+
+.recommended-row {
+  background: alpha(@success_bg_color, 0.10);
+  border-radius: 10px;
+}
+
+.bottom-bar {
+  background: alpha(@window_fg_color, 0.035);
+  border: 1px solid alpha(@window_fg_color, 0.07);
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+
+.search-card {
+  background: alpha(@window_fg_color, 0.04);
+  border: 1px solid alpha(@window_fg_color, 0.075);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.suggestion-chip {
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 11px;
+  background: alpha(@window_fg_color, 0.055);
+  border: 1px solid alpha(@window_fg_color, 0.07);
+  transition: background 120ms ease;
+}
+
+.suggestion-chip:hover {
+  background: alpha(@accent_bg_color, 0.16);
+  color: @accent_color;
+}
+
+button.pill {
+  border-radius: 999px;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+button.large {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  font-weight: 700;
+}
+
+button.compact {
+  padding: 3px 10px;
+  min-height: 24px;
+  font-size: 12px;
+}
+
+scrollbar slider {
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 999px;
+  background: alpha(@window_fg_color, 0.18);
+}
+
+scrollbar slider:hover {
+  background: alpha(@window_fg_color, 0.32);
+}
+
+
+/* ==========================================================================
+   ArchPack — vibrant theme refresh
+   ========================================================================== */
+.sidebar-panel {
+  background-image: linear-gradient(180deg,
+      alpha(@archpack_blue, 0.13),
+      alpha(@archpack_violet, 0.07) 46%,
+      alpha(@archpack_teal, 0.065));
+}
+
+.brand-title {
+  color: @archpack_blue;
+}
+
+image.brand-icon {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.28), alpha(@archpack_violet, 0.22),
+      alpha(@archpack_teal, 0.24));
+  border: 1px solid alpha(@archpack_violet, 0.35);
+  border-radius: 13px;
+  padding: 5px;
+  box-shadow: 0 3px 14px alpha(@archpack_violet, 0.28);
+}
+
+.nav-list > row.nav-convert image { color: @archpack_blue; opacity: 1; }
+.nav-list > row.nav-library image { color: @archpack_violet; opacity: 1; }
+.nav-list > row.nav-aur image { color: @archpack_orange; opacity: 1; }
+.nav-list > row.nav-mirrors image { color: @archpack_teal; opacity: 1; }
+.nav-list > row.nav-terminal image { color: @success_color; opacity: 1; }
+.nav-list > row.nav-settings image { color: @archpack_pink; opacity: 1; }
+
+.nav-list > row:selected {
+  background-image: linear-gradient(90deg,
+      alpha(@archpack_blue, 0.20), alpha(@archpack_violet, 0.12));
+}
+
+.card {
+  background-image: linear-gradient(150deg,
+      alpha(@archpack_blue, 0.055), alpha(@archpack_violet, 0.03) 55%,
+      alpha(@archpack_teal, 0.04));
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.card:hover {
+  border-color: alpha(@archpack_violet, 0.30);
+  box-shadow: 0 4px 18px alpha(@archpack_blue, 0.10);
+}
+
+.metric-card {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.10), alpha(@archpack_teal, 0.05));
+  border-top: 2px solid alpha(@archpack_blue, 0.55);
+}
+
+.hero-card {
+  background-image: linear-gradient(135deg,
+      alpha(@archpack_blue, 0.20), alpha(@archpack_violet, 0.10) 52%,
+      alpha(@archpack_teal, 0.08));
+  border-color: alpha(@archpack_violet, 0.30);
+}
+
+.app-icon-tile,
+.drop-icon-tile {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.34), alpha(@archpack_violet, 0.22),
+      alpha(@archpack_teal, 0.22));
+  border-color: alpha(@archpack_violet, 0.30);
+  box-shadow: 0 8px 26px alpha(@archpack_violet, 0.20);
+}
+
+.drop-zone {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.18), alpha(@archpack_violet, 0.08) 50%,
+      alpha(@archpack_teal, 0.10));
+  border-color: alpha(@archpack_violet, 0.45);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.08);
+}
+
+.drop-zone:hover,
+.drop-zone.drag-active {
+  border-color: @archpack_violet;
+  box-shadow: 0 10px 36px alpha(@archpack_violet, 0.16);
+}
+
+.result-card {
+  background-image: linear-gradient(140deg,
+      alpha(@success_bg_color, 0.42), alpha(@archpack_blue, 0.12) 55%,
+      alpha(@archpack_teal, 0.08));
+}
+
+.search-card,
+.recent-card {
+  background-image: linear-gradient(140deg,
+      alpha(@archpack_blue, 0.075), alpha(@archpack_violet, 0.04));
+}
+
+.score-card {
+  background-image: linear-gradient(145deg,
+      alpha(@archpack_blue, 0.10), alpha(@archpack_violet, 0.06));
+}
+
+button.suggested-action {
+  background-image: linear-gradient(135deg,
+      @archpack_blue, @archpack_violet 65%, @archpack_teal);
+  color: #ffffff;
+  box-shadow: 0 3px 14px alpha(@archpack_violet, 0.30);
+}
+
+button.suggested-action:hover {
+  background-image: linear-gradient(135deg,
+      #5f8cff, #9b72ff 65%, #26d8b4);
+  box-shadow: 0 5px 20px alpha(@archpack_violet, 0.38);
+}
+
+progressbar > trough {
+  min-height: 6px;
+  border-radius: 99px;
+  background: alpha(@window_fg_color, 0.10);
+}
+
+progressbar > trough > progress {
+  min-height: 6px;
+  border-radius: 99px;
+  background-image: linear-gradient(90deg,
+      @archpack_blue, @archpack_violet 55%, @archpack_teal);
+}
+
+progressbar.install-progress > trough,
+progressbar.install-progress > trough > progress {
+  min-height: 8px;
+}
+
+progressbar.header-progress > trough,
+progressbar.header-progress > trough > progress {
+  min-height: 4px;
+}
+
+.terminal-frame {
+  background-image: linear-gradient(160deg, #161b2e, #0d0f18);
+  border-color: alpha(@archpack_violet, 0.35);
+}
+
+.chip-accent {
+  background-image: linear-gradient(135deg,
+      alpha(@archpack_blue, 0.22), alpha(@archpack_violet, 0.18));
+  color: @archpack_blue;
+}
+
+.chip-rpm {
+  background: alpha(@archpack_orange, 0.18);
+  color: @archpack_orange;
+}
+
+.chip-aur {
+  background: alpha(@archpack_pink, 0.18);
+  color: @archpack_pink;
+}
+
+.badge-update,
+.chip-update {
+  background: alpha(@archpack_orange, 0.22);
+  color: @archpack_orange;
+}
+
+.empty-title {
+  color: @archpack_blue;
+}
+
+.suggestion-chip:hover {
+  background-image: linear-gradient(135deg,
+      alpha(@archpack_blue, 0.18), alpha(@archpack_violet, 0.14));
+  color: @archpack_blue;
+}
