@@ -151,7 +151,7 @@ class TrayService:
                 label = (f"{entry.name}  {entry.installed_version} "
                          f"→ {entry.latest_version}")
                 item = Gtk.MenuItem(label=label)
-                item.connect("activate", lambda *_: self._open_gui("mirrors"))
+                item.connect("activate", lambda *_: self._open_gui("updates"))
                 system_submenu.append(item)
             system_submenu.show_all()
             system_item.set_submenu(system_submenu)
@@ -282,7 +282,7 @@ class TrayService:
             notification.set_app_name("ArchPack")
             notification.add_action(
                 "default", tr("باز کردن ArchPack"),
-                lambda *_: self._open_gui("mirrors" if system_updates else "library"))
+                lambda *_: self._open_gui("updates" if system_updates else "library"))
             notification.show()
         except Exception as exc:  # noqa: BLE001
             self._log(f"notification failed: {exc}")

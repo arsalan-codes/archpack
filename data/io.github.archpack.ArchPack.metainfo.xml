@@ -39,6 +39,15 @@
     <binary>archpack-service</binary>
   </provides>
   <releases>
+    <release version="1.0.6" date="2026-12-13">
+      <description>
+        <p>Move official repository updates out of the Mirrors page into their
+           own System Updates page (<code>Ctrl+Shift+U</code>) with a hero card,
+           live count, list sync, full upgrade action, search/filter and copy.
+           The sidebar and tray open the new page; Mirrors is now only about
+           choosing mirror servers.</p>
+      </description>
+    </release>
     <release version="1.0.5" date="2026-12-13">
       <description>
         <p>Show official packages with newer repository versions. The GUI now

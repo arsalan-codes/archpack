@@ -27,6 +27,7 @@ from ..core import pkgmgr  # noqa: E402
 from .aurview import AurView  # noqa: E402
 from .library import LibraryView  # noqa: E402
 from .mirrors import MirrorsView  # noqa: E402
+from .systemupdates import SystemUpdatesView  # noqa: E402
 from .settings import SettingsPage  # noqa: E402
 from .terminal import TerminalView  # noqa: E402
 from .widgets import (  # noqa: E402
@@ -259,6 +260,10 @@ class MainWindow(Adw.ApplicationWindow):
         aur.connect("activate", lambda *_: self._show_view("aur"))
         self.add_action(aur)
 
+        updates_action = Gio.SimpleAction.new("updates", None)
+        updates_action.connect("activate", lambda *_: self._show_view("updates"))
+        self.add_action(updates_action)
+
         mirrors_action = Gio.SimpleAction.new("mirrors", None)
         mirrors_action.connect("activate", lambda *_: self._show_view("mirrors"))
         self.add_action(mirrors_action)
@@ -287,6 +292,7 @@ class MainWindow(Adw.ApplicationWindow):
             app.set_accels_for_action("win.preferences", ["<Ctrl>comma"])
             app.set_accels_for_action("win.library", ["<Ctrl>L"])
             app.set_accels_for_action("win.aur", ["<Ctrl>U"])
+            app.set_accels_for_action("win.updates", ["<Ctrl><Shift>U"])
             app.set_accels_for_action("win.mirrors", ["<Ctrl>M"])
             app.set_accels_for_action("win.terminal", ["<Ctrl>T"])
             app.set_accels_for_action("win.check-updates", ["<Ctrl>R"])
@@ -316,6 +322,7 @@ class MainWindow(Adw.ApplicationWindow):
         library_section = Gio.Menu()
         library_section.append(tr("کتابخانه"), "win.library")
         library_section.append(tr("AUR و مخازن"), "win.aur")
+        library_section.append(tr("به‌روزرسانی سیستم"), "win.updates")
         library_section.append(tr("مخازن"), "win.mirrors")
         library_section.append(tr("ترمینال"), "win.terminal")
         library_section.append(tr("بررسی به‌روزرسانی"), "win.check-updates")
@@ -369,6 +376,10 @@ class MainWindow(Adw.ApplicationWindow):
         self.library_view = LibraryView(self)
         library_page = self.nav.add_titled(self.library_view, "library", tr("کتابخانه"))
         library_page.set_icon_name("folder-documents-symbolic")
+        self.updates_view = SystemUpdatesView(self)
+        updates_page = self.nav.add_titled(
+            self.updates_view, "updates", tr("به‌روزرسانی سیستم"))
+        updates_page.set_icon_name("software-update-available-symbolic")
         self.aur_view = AurView(self)
         aur_page = self.nav.add_titled(self.aur_view, "aur", "AUR")
         aur_page.set_icon_name("system-software-install-symbolic")
@@ -456,6 +467,7 @@ class MainWindow(Adw.ApplicationWindow):
         for view_name, title, icon_name in (
             ("convert", tr("تبدیل بسته"), "package-x-generic-symbolic"),
             ("library", tr("کتابخانه"), "folder-documents-symbolic"),
+            ("updates", tr("به‌روزرسانی سیستم"), "software-update-available-symbolic"),
             ("aur", tr("AUR و مخازن"), "system-software-install-symbolic"),
             ("mirrors", tr("مخازن"), "network-server-symbolic"),
             ("terminal", tr("ترمینال"), "utilities-terminal-symbolic"),
@@ -473,6 +485,10 @@ class MainWindow(Adw.ApplicationWindow):
         self.nav_badge.add_css_class("nav-badge")
         self.nav_badge.set_visible(False)
         self.sidebar_rows["library"].add_suffix(self.nav_badge)
+        self.nav_system_badge = Gtk.Label(label="")
+        self.nav_system_badge.add_css_class("nav-badge")
+        self.nav_system_badge.set_visible(False)
+        self.sidebar_rows["updates"].add_suffix(self.nav_system_badge)
         self.sidebar_list.set_vexpand(True)
         self.sidebar_list.connect("row-selected", self._on_sidebar_selected)
         panel.append(self.sidebar_list)
@@ -508,11 +524,20 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _check_updates(self) -> None:
         self.library_view.start_update_check(True)
-        if hasattr(self, "mirrors_view"):
-            self.mirrors_view.refresh_updates()
+        if hasattr(self, "updates_view"):
+            self.updates_view.refresh_updates()
 
     def set_system_updates(self, count: int) -> None:
         self.system_update_count = max(0, count)
+        badge = getattr(self, "nav_system_badge", None)
+        if badge is not None:
+            badge.set_text(str(self.system_update_count))
+            badge.set_visible(self.system_update_count > 0)
+        page = None
+        if hasattr(self, "nav") and hasattr(self, "updates_view"):
+            page = self.nav.get_page(self.updates_view)
+        if page is not None:
+            page.set_needs_attention(self.system_update_count > 0)
         self._refresh_sidebar_status()
 
     def _refresh_sidebar_status(self) -> None:
@@ -577,6 +602,7 @@ class MainWindow(Adw.ApplicationWindow):
         titles = {
             "convert": ("تبدیل بسته", "Debian .deb و RPM → بستهٔ بومی Arch"),
             "library": ("کتابخانه", "بسته‌های تبدیل‌شده، وضعیت نصب و به‌روزرسانی"),
+            "updates": ("به‌روزرسانی سیستم", "بسته‌های رسمی Arch با نسخهٔ جدیدتر در مخازن"),
             "aur": ("AUR و مخازن", "جست‌وجو، نصب و مدیریت بسته‌های بومی"),
             "mirrors": ("مخازن", "انتخاب خودکار یا دستی بهترین آینه‌های Arch"),
             "terminal": ("ترمینال", "اجرای pacman، yay و دستورات دلخواه داخلی"),
@@ -591,6 +617,8 @@ class MainWindow(Adw.ApplicationWindow):
             self.sidebar_list.select_row(action_row)
         if name == "library":
             self.library_view.on_shown()
+        elif name == "updates":
+            self.updates_view.on_shown()
         elif name == "aur":
             self.aur_view.on_shown()
         elif name == "mirrors":
@@ -614,7 +642,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _apply_initial_view(self) -> None:
         view = os.environ.pop("ARCHPACK_VIEW", "").strip()
         view = view or self.nav.get_visible_child_name() or "convert"
-        if view in ("library", "aur", "mirrors", "settings", "terminal", "convert"):
+        if view in ("library", "updates", "aur", "mirrors", "settings", "terminal", "convert"):
             self._show_view(view)
 
     def _startup_update_check(self) -> bool:

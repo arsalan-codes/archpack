@@ -12,10 +12,10 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, Pango  # noqa: E402
 
 from .. import i18n  # noqa: E402
-from ..core import aprepo, pkgmgr, system  # noqa: E402
+from ..core import aprepo  # noqa: E402
 from ..i18n import tr  # noqa: E402
 from .widgets import (  # noqa: E402
-    confirm_dialog, error_dialog, localize_tree, row, run_async,
+    confirm_dialog, error_dialog, localize_tree, row,
 )
 
 _SORT_LABELS = {
@@ -43,17 +43,12 @@ class MirrorsView(Adw.PreferencesPage):
         super().__init__()
         self.window = window
         self.config = window.config
-        self._updates: list[system.SystemUpdate] = []
-        self._update_rows: list[Adw.ActionRow] = []
-        self._updates_request = 0
         self._build()
         self.refresh()
-        self.refresh_updates()
 
     # ------------------------------------------------------------------ ui
     def _build(self) -> None:
         self._build_status()
-        self._build_official()
         self._build_auto()
         self._build_manual()
         self._build_edit()
@@ -111,48 +106,6 @@ class MirrorsView(Adw.PreferencesPage):
         self.backup_row.add_suffix(self.restore_button)
         self.backup_row.set_activatable_widget(self.restore_button)
         group.add(self.backup_row)
-        self.add(group)
-
-    def _build_official(self) -> None:
-        group = Adw.PreferencesGroup(
-            title="مخازن رسمی",
-            description="فهرست بسته‌های core، extra و multilib را از آینه‌های فعال تازه کنید",
-        )
-        sync_row = row(
-            "فهرست بسته‌های مخازن",
-            "دریافت فهرست تازه با pacman -Sy — بسته‌های نصب‌شده ارتقا نمی‌یابند",
-        )
-        image = Gtk.Image.new_from_icon_name("software-update-available-symbolic")
-        image.set_pixel_size(16)
-        image.set_opacity(0.7)
-        sync_row.add_prefix(image)
-        self.sync_button = Gtk.Button(label=tr("به‌روزرسانی فهرست"))
-        self.sync_button.add_css_class("suggested-action")
-        self.sync_button.add_css_class("pill")
-        self.sync_button.set_valign(Gtk.Align.CENTER)
-        self.sync_button.set_tooltip_text(
-            tr("به‌روزرسانی فهرست بسته‌های مخازن رسمی با pacman -Sy"))
-        self.sync_button.connect("clicked", lambda *_: self._sync_repositories())
-        sync_row.add_suffix(self.sync_button)
-        sync_row.set_activatable_widget(self.sync_button)
-        group.add(sync_row)
-
-        self.updates_expander = Adw.ExpanderRow(
-            title="به‌روزرسانی‌های موجود",
-            subtitle=tr("در حال بررسی…"),
-        )
-        self.updates_expander.set_enable_expansion(False)
-        image = Gtk.Image.new_from_icon_name("software-update-available-symbolic")
-        image.set_pixel_size(16)
-        image.set_opacity(0.7)
-        self.updates_expander.add_prefix(image)
-        self.updates_reload = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
-        self.updates_reload.add_css_class("flat")
-        self.updates_reload.set_valign(Gtk.Align.CENTER)
-        self.updates_reload.set_tooltip_text(tr("بررسی دوباره"))
-        self.updates_reload.connect("clicked", lambda *_: self.refresh_updates())
-        self.updates_expander.add_suffix(self.updates_reload)
-        group.add(self.updates_expander)
         self.add(group)
 
     def _build_auto(self) -> None:
@@ -312,7 +265,6 @@ class MirrorsView(Adw.PreferencesPage):
 
     def on_shown(self) -> None:
         self.refresh()
-        self.refresh_updates()
 
     def refresh(self) -> None:
         count = aprepo.current_mirror_count()
@@ -367,115 +319,6 @@ class MirrorsView(Adw.PreferencesPage):
                 "به‌روزرسانی مخازن", argv, done, show=True)
 
         confirm_dialog(self.window, heading, body, tr("اعمال"), apply)
-
-    def _sync_repositories(self) -> None:
-        quiet = self.window._quiet_capable()
-        argv = pkgmgr.sync_repos_argv(quiet=quiet)
-
-        def done(code: int) -> None:
-            if code == 0:
-                self.refresh()
-                self.refresh_updates()
-
-        self.window.run_terminal(
-            "به‌روزرسانی فهرست مخازن", argv, done, show=not quiet,
-            success_message=tr("پایگاه‌داده‌های مخازن با موفقیت به‌روز شد"),
-        )
-
-    def refresh_updates(self) -> None:
-        """Reload the official packages that have a newer repository version."""
-        self._updates_request += 1
-        request = self._updates_request
-        self.updates_reload.set_sensitive(False)
-        self.updates_expander.set_subtitle(tr("در حال بررسی…"))
-
-        def work() -> list[system.SystemUpdate]:
-            return system.upgradable_packages()
-
-        def done(updates: list[system.SystemUpdate]) -> None:
-            if request != self._updates_request:
-                return
-            self.updates_reload.set_sensitive(True)
-            self._render_updates(updates)
-
-        def failed(_exc) -> None:  # noqa: ANN001
-            if request != self._updates_request:
-                return
-            self.updates_reload.set_sensitive(True)
-            self.updates_expander.set_subtitle(
-                tr("خواندن فهرست به‌روزرسانی‌ها ناموفق بود"))
-
-        run_async(work, done, failed)
-
-    def _render_updates(self, updates: list[system.SystemUpdate]) -> None:
-        for update_row in self._update_rows:
-            self.updates_expander.remove(update_row)
-        self._update_rows.clear()
-        self._updates = updates
-        self.window.set_system_updates(len(updates))
-
-        if not updates:
-            self.updates_expander.set_enable_expansion(False)
-            self.updates_expander.set_expanded(False)
-            self.updates_expander.set_subtitle(
-                tr("همهٔ بسته‌های رسمی به‌روز هستند"))
-            return
-
-        self.updates_expander.set_enable_expansion(True)
-        self.updates_expander.set_subtitle(tr(
-            f"{len(updates)} بسته قابل به‌روزرسانی — برای مشاهده باز کنید"))
-
-        def add(update_row: Adw.ActionRow) -> None:
-            self.updates_expander.add_row(update_row)
-            self._update_rows.append(update_row)
-
-        update_all = row("به‌روزرسانی همهٔ بسته‌های رسمی", "pacman -Syu")
-        button = Gtk.Button(label=tr("به‌روزرسانی همه"))
-        button.add_css_class("suggested-action")
-        button.add_css_class("pill")
-        button.set_valign(Gtk.Align.CENTER)
-        button.connect("clicked", lambda *_: self._update_official())
-        update_all.add_suffix(button)
-        update_all.set_activatable_widget(button)
-        add(update_all)
-
-        for update in updates:
-            item = row(
-                update.name,
-                f"{update.installed_version} → {update.latest_version}",
-            )
-            item.set_title_selectable(True)
-            image = Gtk.Image.new_from_icon_name(
-                "package-x-generic-symbolic")
-            image.set_pixel_size(16)
-            image.set_opacity(0.7)
-            item.add_prefix(image)
-            add(item)
-
-    def _update_official(self) -> None:
-        count = len(self._updates)
-        if not count:
-            return
-
-        def confirm() -> None:
-            quiet = self.window._quiet_capable()
-            argv = pkgmgr.upgrade_system_argv(quiet=quiet)
-
-            def done(code: int) -> None:
-                if code == 0:
-                    self.refresh()
-                    self.refresh_updates()
-
-            self.window.run_terminal(
-                "به‌روزرسانی بسته‌های رسمی", argv, done, show=not quiet,
-                success_message=tr("بسته‌های رسمی به‌روز شدند"),
-            )
-
-        confirm_dialog(
-            self.window, tr("به‌روزرسانی بسته‌های رسمی"),
-            tr(f"{count} بستهٔ رسمی با pacman -Syu به‌روزرسانی شوند؟"),
-            tr("به‌روزرسانی"), confirm,
-        )
 
     def _restore(self) -> None:
         if not aprepo.backup_exists():

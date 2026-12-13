@@ -658,6 +658,37 @@ image.brand-icon {
   border-color: alpha(@archpack_violet, 0.30);
 }
 
+/* ------------------------------------------------------ system updates */
+.update-hero-card {
+  background-image: linear-gradient(135deg,
+      alpha(@archpack_blue, 0.22), alpha(@archpack_violet, 0.10) 52%,
+      alpha(@archpack_teal, 0.10));
+  border: 1px solid alpha(@archpack_violet, 0.32);
+  border-radius: 24px;
+  padding: 20px 22px;
+  box-shadow: 0 4px 20px alpha(@archpack_violet, 0.10);
+}
+
+.update-count {
+  font-family: "SF Pro Display", "SF Pro Text", "Inter", "Cantarell", sans-serif;
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  color: @archpack_blue;
+}
+
+.update-status {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.update-desc {
+  font-size: 12.5px;
+  opacity: 0.68;
+}
+
+.nav-list > row.nav-updates image { color: @archpack_orange; opacity: 1; }
+
 .app-icon-tile,
 .drop-icon-tile {
   background-image: linear-gradient(145deg,

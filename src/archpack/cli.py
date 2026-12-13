@@ -525,7 +525,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     gui = sub.add_parser("gui", help="start the graphical interface")
     gui.add_argument("file", nargs="?")
-    gui.add_argument("--view", choices=("convert", "library", "aur", "mirrors", "terminal", "settings"),
+    gui.add_argument("--view", choices=("convert", "library", "updates", "aur", "mirrors", "terminal", "settings"),
                      default=None, help="open a specific page")
     gui.set_defaults(func=cmd_gui)
 
